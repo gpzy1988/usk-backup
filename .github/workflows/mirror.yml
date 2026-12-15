@@ -1,0 +1,31 @@
+name: mirror-usk
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror
+  cancel-in-progress: true
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync upstream branches + tags
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/rehius/usk.git src
+          cd src
+          echo "upstream: $(git log -1 --format='%h %cd %s' --date=iso)"
+          echo "tags: $(git tag | wc -l)"
+          git push --prune "https://x-access-token:${TOKEN}@github.com/gpzy1988/usk-backup.git" \
+            "+refs/heads/main:refs/heads/upstream" \
+            "+refs/tags/*:refs/tags/*"
